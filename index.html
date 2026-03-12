@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forbes vs Ты: Final Edition</title>
+    <style>
+        :root {
+            --primary: #00d26a; --danger: #ff4444; --info: #2979ff;
+            --bg: #0f0f0f; --card-bg: #1a1a1a; --text: #e0e0e0; --muted: #888;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif; background-color: var(--bg);
+            color: var(--text); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center;
+        }
+
+        .container { width: 100%; max-width: 850px; }
+        h1 { text-align: center; font-size: 2.5em; margin-bottom: 5px; color: #fff; }
+        .subtitle { text-align: center; color: var(--muted); margin-bottom: 30px; }
+
+        .controls, .debt-box {
+            background-color: var(--card-bg); padding: 25px; border-radius: 16px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px; margin-bottom: 25px; border: 1px solid #333;
+        }
+        .debt-box { grid-template-columns: 1fr; border-left: 5px solid var(--info); display: none; }
+
+        .input-group { display: flex; flex-direction: column; }
+        label { margin-bottom: 8px; font-size: 0.75em; color: var(--muted); text-transform: uppercase; font-weight: bold; }
+        
+        input, select {
+            padding: 12px; border-radius: 8px; border: 1px solid #444;
+            background-color: #252525; color: white; font-size: 1em; outline: none;
+        }
+
+        .calc-btn {
+            grid-column: 1 / -1; padding: 18px; background: var(--primary);
+            color: black; border: none; border-radius: 8px; font-weight: 900;
+            cursor: pointer; text-transform: uppercase; transition: 0.3s;
+        }
+        .calc-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 210, 106, 0.3); }
+
+        .filters { display: flex; gap: 10px; margin-bottom: 25px; justify-content: center; }
+        .filter-btn { padding: 8px 20px; background: #222; border: 1px solid #444; color: var(--muted); border-radius: 20px; cursor: pointer; }
+        .filter-btn.active { background: var(--text); color: black; font-weight: bold; }
+
+        .person-card {
+            background-color: var(--card-bg); border-radius: 16px; padding: 25px;
+            margin-bottom: 25px; border: 1px solid #333; position: relative;
+        }
+
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+        .worth-val { color: var(--primary); font-size: 2.2em; font-weight: 900; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+        .stat-box { background: rgba(255,255,255,0.03); padding: 15px; border-radius: 12px; border: 1px solid #333; }
+        .stat-label { font-size: 0.8em; color: var(--muted); display: block; margin-bottom: 5px; }
+        .stat-val { font-size: 1.2em; font-weight: bold; }
+
+        .hate-container { margin: 20px 0; }
+        .hate-bar-bg { background: #331111; height: 12px; border-radius: 6px; overflow: hidden; }
+        .hate-bar-fill { height: 100%; background: linear-gradient(90deg, #ffbb00, #ff4444); width: 0; transition: width 1s; }
+
+        .game-panel {
+            background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; margin-top: 15px;
+            border: 1px dashed var(--muted); display: none;
+        }
+        .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .shop-btn { padding: 8px; font-size: 0.8em; cursor: pointer; background: #333; color: #fff; border: none; border-radius: 4px; }
+        .shop-btn:hover { background: #444; }
+
+        .impact-item { font-size: 0.85em; color: #add8e6; margin-top: 10px; }
+        .death-reincarnation { font-size: 0.75em; color: var(--danger); margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>💸 Forbes vs Ты</h1>
+    <p class="subtitle">Интерактивный симулятор классового неравенства</p>
+
+    <div class="controls">
+        <div class="input-group">
+            <label>Твой доход</label>
+            <input type="number" id="incomeInput" placeholder="Сумма...">
+        </div>
+        <div class="input-group">
+            <label>Валюта</label>
+            <select id="currencyInput">
+                <option value="RUB">RUB (₽)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>Период</label>
+            <select id="periodInput">
+                <option value="month">В месяц</option>
+                <option value="year">В год</option>
+            </select>
+        </div>
+        <button class="calc-btn" onclick="calculate()">⚠️ Рассчитать и охереть</button>
+    </div>
+
+    <div id="debtDisplay" class="debt-box">
+        <label style="color:var(--info)">"Твоя" доля в мировом долге:</label>
+        <div id="debtText" style="font-size: 1.1em; margin-top: 5px;"></div>
+    </div>
+
+    <div class="filters" id="filters" style="display:none">
+        <button class="filter-btn active" onclick="setFilter('Global', this)">Весь мир 🌍</button>
+        <button class="filter-btn" onclick="setFilter('USA', this)">США 🇺🇸</button>
+        <button class="filter-btn" onclick="setFilter('Russia', this)">Россия 🇷🇺</button>
+    </div>
+
+    <div id="results"></div>
+</div>
+
+<script>
+    const forbesList = [
+        { name: "Илон Маск", worth: 215e9, country: "USA", pop: 333e6 },
+        { name: "Джефф Безос", worth: 198e9, country: "USA", pop: 333e6 },
+        { name: "Бернар Арно", worth: 190e9, country: "France", pop: 68e6 },
+        { name: "Марк Цукерберг", worth: 172e9, country: "USA", pop: 333e6 },
+        { name: "Вагит Алекперов", worth: 28.6e9, country: "Russia", pop: 144e6 },
+        { name: "Владимир Потанин", worth: 23.7e9, country: "Russia", pop: 144e6 },
+        { name: "Павел Дуров", worth: 15.5e9, country: "Russia", pop: 144e6 }
+    ];
+
+    let rates = { RUB: 92, EUR: 0.92, USD: 1 };
+    let currentFilter = 'Global';
+    let activeGames = {};
+
+    function setFilter(f, btn) {
+        currentFilter = f;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        calculate();
+    }
+
+    function calculate() {
+        const income = parseFloat(document.getElementById('incomeInput').value);
+        if(!income) return;
+        const currency = document.getElementById('currencyInput').value;
+        const period = document.getElementById('periodInput').value;
+
+        let userYearlyUSD = income / rates[currency];
+        if(period === 'month') userYearlyUSD *= 12;
+
+        // Мировой долг
+        document.getElementById('debtDisplay').style.display = 'block';
+        const debtYears = 38888 / userYearlyUSD;
+        document.getElementById('debtText').innerHTML = `Ты "должен" миру <strong>$38,888</strong>. При твоем доходе отдавать долг придется <strong>${debtYears.toFixed(1)} лет</strong>.`;
+
+        document.getElementById('filters').style.display = 'flex';
+        const container = document.getElementById('results');
+        container.innerHTML = '';
+
+        let filtered = forbesList;
+        if(currentFilter !== 'Global') filtered = forbesList.filter(p => p.country === currentFilter);
+        filtered.sort((a,b) => b.worth - a.worth);
+
+        filtered.forEach((p, idx) => {
+            const years = p.worth / userYearlyUSD;
+            const forbesSecInc = (p.worth * 0.05) / (365 * 24 * 3600);
+            const hate = Math.min((years / 2000) * 100, 100);
+            const reincarnations = Math.ceil(years / 70);
+
+            const card = document.createElement('div');
+            card.className = 'person-card';
+            card.innerHTML = `
+                <div class="card-header">
+                    <div>
+                        <strong style="font-size: 1.4em">${p.name}</strong><br>
+                        <small style="color: var(--muted)">${p.country}</small>
+                    </div>
+                    <div class="worth-val">$${(p.worth/1e9).toFixed(1)}B</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <span class="stat-label">Работать до его состояния:</span>
+                        <div class="stat-val" style="color: var(--danger)">${Math.floor(years).toLocaleString()} лет</div>
+                        <div class="death-reincarnation">* Нужно воскреснуть ${reincarnations} раз</div>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Он загребёт твои гроши (годовой доход) за:</span>
+                        <div class="stat-val" style="color: var(--primary)">${formatTime(userYearlyUSD / forbesSecInc)}</div>
+                    </div>
+                </div>
+
+                <div class="hate-container">
+                    <div style="display:flex; justify-content:space-between; font-size:0.8em; margin-bottom:5px;">
+                        <strong>КЛАССОВАЯ НЕНАВИСТЬ</strong>
+                        <span>${hate > 90 ? 'ЯРОСТЬ' : 'ВОРЧАНИЕ'}</span>
+                    </div>
+                    <div class="hate-bar-bg"><div class="hate-bar-fill" style="width:${hate}%"></div></div>
+                </div>
+
+                <button class="shop-btn" style="width:100%; margin-top:10px; background:var(--info)" onclick="toggleGame(${idx}, ${forbesSecInc})">
+                    🎮 Включить симулятор трат
+                </button>
+
+                <div id="game-${idx}" class="game-panel">
+                    <div style="text-align:center; font-weight:bold; color:var(--primary)">Баланс: $<span id="bal-${idx}">0</span></div>
+                    <div class="shop-grid">
+                        <button class="shop-btn" onclick="buy(${idx}, 1200)">Купить iPhone</button>
+                        <button class="shop-btn" onclick="buy(${idx}, 90000)">Купить Tesla</button>
+                        <button class="shop-btn" onclick="buy(${idx}, 10e6)">Купить Яхту</button>
+                        <button class="shop-btn" onclick="buy(${idx}, 1e9)">Купить Соцсеть</button>
+                    </div>
+                    <p style="font-size:0.7em; color:var(--muted); margin-top:8px">Попробуй обнулить его счет. Он богатеет на $${forbesSecInc.toFixed(2)} в секунду.</p>
+                </div>
+
+                <div class="impact-item">
+                    🏥 На эти деньги можно построить <strong>${Math.floor(p.worth/1e7).toLocaleString()}</strong> больниц или кормить всех голодающих мира <strong>${(p.worth/(8e8*3500)).toFixed(2)} лет</strong>.
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function toggleGame(id, inc) {
+        const panel = document.getElementById(`game-${id}`);
+        panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        
+        if(!activeGames[id]) {
+            activeGames[id] = { balance: 0, interval: null };
+            activeGames[id].interval = setInterval(() => {
+                activeGames[id].balance += inc;
+                document.getElementById(`bal-${id}`).innerText = Math.floor(activeGames[id].balance).toLocaleString();
+            }, 100);
+        }
+    }
+
+    function buy(id, cost) {
+        if(activeGames[id].balance >= cost) {
+            activeGames[id].balance -= cost;
+            document.getElementById(`bal-${id}`).innerText = Math.floor(activeGames[id].balance).toLocaleString();
+        } else {
+            alert("Даже его текущих карманных денег не хватает на это!");
+        }
+    }
+
+    function formatTime(s) {
+        if(s < 60) return s.toFixed(1) + " сек";
+        if(s < 3600) return (s/60).toFixed(1) + " мин";
+        return (s/3600).toFixed(1) + " ч";
+    }
+</script>
+
+</body>
+</html>
